@@ -1,0 +1,244 @@
+<title>HMRC Verification — Frontend Workflow</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --bg-panel: #ffffff; --ink: #1c1b1f; --ink-soft: #55584f; --ink-faint: #8b8d82;
+    --line: #dfe1e6; --accent: #e61758; --accent-soft: #fce7ee;
+    --amber: #a3690f; --amber-soft: #f6ecd9;
+    --blue: #2a5b8c; --blue-soft: #e4ecf3;
+    --green: #1f7a63; --green-soft: #e1f5ee;
+    --red: #a13a3a; --red-soft: #f5e5e3;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: Roboto, -apple-system, "Segoe UI", ui-sans-serif, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161a; --bg-panel: #1b1e23; --ink: #ecece7; --ink-soft: #a8aca2; --ink-faint: #6c706a;
+      --line: #33362e; --accent: #ff4d80; --accent-soft: #2c1b22;
+      --amber: #d9a251; --amber-soft: #2c2519;
+      --blue: #7fa9d6; --blue-soft: #1c2632;
+      --green: #4fd6b5; --green-soft: #142a24;
+      --red: #d98383; --red-soft: #2c1e1d;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14161a; --bg-panel: #1b1e23; --ink: #ecece7; --ink-soft: #a8aca2; --ink-faint: #6c706a;
+    --line: #33362e; --accent: #ff4d80; --accent-soft: #2c1b22; --amber: #d9a251; --amber-soft: #2c2519;
+    --blue: #7fa9d6; --blue-soft: #1c2632; --green: #4fd6b5; --green-soft: #142a24; --red: #d98383; --red-soft: #2c1e1d;
+  }
+  :root[data-theme="light"] {
+    --bg: #f6f5f2; --bg-panel: #ffffff; --ink: #1c1b1f; --ink-soft: #55584f; --ink-faint: #8b8d82;
+    --line: #dfe1e6; --accent: #e61758; --accent-soft: #fce7ee; --amber: #a3690f; --amber-soft: #f6ecd9;
+    --blue: #2a5b8c; --blue-soft: #e4ecf3; --green: #1f7a63; --green-soft: #e1f5ee; --red: #a13a3a; --red-soft: #f5e5e3;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--sans);
+    padding: 48px clamp(20px, 5vw, 64px) 80px; max-width: 1180px; margin: 0 auto;
+  }
+  header { margin-bottom: 40px; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 10px;
+  }
+  h1 { font-size: 30px; margin: 0 0 8px; letter-spacing: -0.01em; text-wrap: balance; }
+  header p { color: var(--ink-soft); font-size: 15px; max-width: 66ch; line-height: 1.55; margin: 0; }
+  code.inline {
+    font-family: var(--mono); font-size: 0.9em; background: var(--accent-soft); color: var(--accent);
+    padding: 1px 5px; border-radius: 4px;
+  }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 40px; align-items: start; }
+  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+
+  .pipeline { position: relative; }
+  .track { position: relative; padding-left: 28px; }
+  .track::before {
+    content: ""; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 2px; background: var(--line);
+  }
+  .node { position: relative; margin-bottom: 6px; }
+  .node::before {
+    content: ""; position: absolute; left: -28px; top: 22px; width: 11px; height: 11px; border-radius: 50%;
+    background: var(--bg-panel); border: 2px solid var(--dot, var(--ink-faint));
+  }
+  .node.on::before { background: var(--dot); border-color: var(--dot); }
+
+  .card {
+    background: var(--bg-panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 22px;
+  }
+  .card .top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .card h3 { font-size: 15px; margin: 0; font-weight: 600; }
+  .tag {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.03em; padding: 2px 7px;
+    border-radius: 999px; white-space: nowrap;
+  }
+  .card p { margin: 0; color: var(--ink-soft); font-size: 13.5px; line-height: 1.55; }
+  .card .route {
+    display: inline-block; font-family: var(--mono); font-size: 12px; background: var(--accent-soft);
+    color: var(--accent); padding: 3px 8px; border-radius: 6px; margin-top: 8px;
+  }
+  .status-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .pill { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.02em; padding: 3px 8px; border-radius: 5px; border: 1px solid transparent; }
+  .pill.pending { background: var(--bg-panel); border-color: var(--line); color: var(--ink-faint); }
+  .pill.amber { background: var(--amber-soft); color: var(--amber); }
+  .pill.blue { background: var(--blue-soft); color: var(--blue); }
+  .pill.green { background: var(--green-soft); color: var(--green); }
+  .pill.red { background: var(--red-soft); color: var(--red); }
+
+  .branch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: -8px 0 22px 0; }
+  @media (max-width: 900px) { .branch { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .branch { grid-template-columns: 1fr; } }
+  .branch .card { margin-bottom: 0; }
+
+  .sub-branch { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: -8px 0 22px 0; }
+  @media (max-width: 640px) { .sub-branch { grid-template-columns: 1fr; } }
+  .sub-branch .card { margin-bottom: 0; }
+
+  .external { border-style: dashed; background: transparent; }
+  .external h3 { color: var(--ink-soft); }
+
+  .merge-label { text-align: center; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); margin: -14px 0 22px; }
+
+  aside { position: sticky; top: 32px; display: flex; flex-direction: column; gap: 24px; }
+  .panel { background: var(--bg-panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel h4 { margin: 0 0 12px; font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-faint); }
+  .route-item { margin-bottom: 12px; }
+  .route-item:last-child { margin-bottom: 0; }
+  .route-item .name { font-size: 12.5px; font-weight: 600; margin-bottom: 3px; font-family: var(--mono); }
+  .route-item .desc { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin-bottom: 8px; }
+  .legend-item:last-child { margin-bottom: 0; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .note { font-size: 12px; color: var(--ink-soft); line-height: 1.6; border-left: 2px solid var(--amber); padding-left: 10px; }
+</style>
+
+<header>
+  <p class="eyebrow">HMRC_Front_end — client portal</p>
+  <h1>Frontend workflow</h1>
+  <p>How a case moves through the app — from opening the portal to a delivered report — across the three real pages: <code class="inline">Cases</code>, <code class="inline">New case</code>, and the case detail view.</p>
+</header>
+
+<div class="layout">
+  <div class="pipeline">
+    <div class="track">
+
+      <div class="node on" style="--dot: var(--ink-soft)">
+        <div class="card external">
+          <div class="top"><h3>Open the app</h3><span class="tag" style="background:var(--amber-soft); color:var(--amber)">temporary auth</span></div>
+          <p>Paste a <code style="font-family:var(--mono)">Client.api_key</code> into the header's "Dev API key" field. This is a stand-in for the real C2C SSO handoff — swapping it later only touches <code style="font-family:var(--mono)">src/lib/auth.ts</code>.</p>
+          <span class="route">GET /clients/me/</span>
+        </div>
+      </div>
+
+      <div class="node on" style="--dot: var(--ink-faint)">
+        <div class="sub-branch">
+          <div class="card" style="border-color: var(--green); border-width:1px;">
+            <div class="top"><h3 style="font-size:13.5px">Key valid</h3></div>
+            <p>Green tick shown inline. Header now reads "Welcome, &lt;client name&gt;" next to the logo.</p>
+          </div>
+          <div class="card" style="border-color: var(--red); border-width:1px;">
+            <div class="top"><h3 style="font-size:13.5px">Key rejected</h3></div>
+            <p>Red icon + "Unauthorized" label. No further calls are made until a valid key is entered.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="node on" style="--dot: var(--accent)">
+        <div class="card">
+          <div class="top"><h3>Cases</h3><span class="tag" style="background:var(--accent-soft); color:var(--accent)">/ (landing page)</span></div>
+          <p>Stats row (total / commercial / residential) computed from the list, then a table of every case for this client. Click a row to open its detail page.</p>
+          <span class="route">GET /orders/</span>
+        </div>
+      </div>
+
+      <div class="node" style="--dot: var(--ink-faint)">
+        <div class="card">
+          <div class="top"><h3>New case</h3><span class="tag" style="background:var(--bg); color:var(--ink-faint); border:1px solid var(--line)">/new</span></div>
+          <p>Form matching every field the backend accepts — including email address, required to unlock the HMRC waterfall if there's no instant match. On submit, redirects straight to the new case's detail page.</p>
+          <span class="route">POST /orders/create/</span>
+        </div>
+      </div>
+
+      <div class="node on" style="--dot: var(--ink-soft)">
+        <div class="card">
+          <div class="top"><h3>Case detail</h3><span class="tag" style="background:var(--bg); color:var(--ink-faint); border:1px solid var(--line)">/cases/:id</span></div>
+          <p>Shows category + status pills, then branches by <code style="font-family:var(--mono)">status</code>:</p>
+          <span class="route">GET /orders/&lt;id&gt;/</span>
+        </div>
+      </div>
+
+      <div class="node on" style="--dot: var(--ink-faint)">
+        <div class="branch">
+          <div class="card" style="border-color: var(--blue); border-width:1px;">
+            <div class="top"><h3 style="font-size:13px">Pending</h3></div>
+            <p style="font-size:12.5px">Shows the HMRC consent link if one exists. "Refresh status" button re-fetches on demand.</p>
+            <div class="status-row"><span class="pill blue">PENDING / AWAITING_CONSENT / POLLING / READY</span></div>
+          </div>
+          <div class="card" style="border-color: var(--amber); border-width:1px;">
+            <div class="top"><h3 style="font-size:13px">Expired</h3></div>
+            <p style="font-size:12.5px">Automatic polling gave up after 24h. "Resume checking" hits the dedicated resume endpoint.</p>
+            <span class="route" style="font-size:10.5px">POST /orders/&lt;id&gt;/refresh/</span>
+          </div>
+          <div class="card" style="border-color: var(--red); border-width:1px;">
+            <div class="top"><h3 style="font-size:13px">Failed</h3></div>
+            <p style="font-size:12.5px">Red box showing <code style="font-family:var(--mono)">error_detail</code> verbatim from the backend.</p>
+          </div>
+          <div class="card" style="border-color: var(--green); border-width:1px;">
+            <div class="top"><h3 style="font-size:13px">Delivered</h3></div>
+            <p style="font-size:12.5px">Inline report summary, plus two ways to view the full report.</p>
+          </div>
+        </div>
+      </div>
+      <p class="merge-label">↓ Delivered cases only ↓</p>
+
+      <div class="node on" style="--dot: var(--green)">
+        <div class="sub-branch">
+          <div class="card" style="border-color: var(--green); border-width:1px;">
+            <div class="top"><h3 style="font-size:13.5px">Show as HTML</h3></div>
+            <p>Opens a blank tab immediately (avoids popup blockers), then navigates it to the authenticated HTML report once fetched.</p>
+            <span class="route">GET /orders/&lt;id&gt;/report/</span>
+          </div>
+          <div class="card" style="border-color: var(--green); border-width:1px;">
+            <div class="top"><h3 style="font-size:13.5px">Download PDF</h3></div>
+            <p>Fetches the PDF as a blob (needed since a plain link can't carry the auth header), then triggers a download.</p>
+            <span class="route">GET /orders/&lt;id&gt;/pdf/</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <aside>
+    <div class="panel">
+      <h4>Pages</h4>
+      <div class="route-item">
+        <div class="name">/</div>
+        <div class="desc">Case list + stats. Landing page.</div>
+      </div>
+      <div class="route-item">
+        <div class="name">/new</div>
+        <div class="desc">New case form.</div>
+      </div>
+      <div class="route-item">
+        <div class="name">/cases/:id</div>
+        <div class="desc">Status + report for one case.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h4>Status colors</h4>
+      <div class="legend-item"><span class="dot" style="background:var(--ink-faint)"></span>PENDING</div>
+      <div class="legend-item"><span class="dot" style="background:var(--blue)"></span>AWAITING_CONSENT / POLLING / READY</div>
+      <div class="legend-item"><span class="dot" style="background:var(--green)"></span>DELIVERED</div>
+      <div class="legend-item"><span class="dot" style="background:var(--amber)"></span>EXPIRED</div>
+      <div class="legend-item"><span class="dot" style="background:var(--red)"></span>FAILED</div>
+    </div>
+
+    <div class="panel">
+      <h4>Worth noting</h4>
+      <p class="note">The "Dev API key" field is explicitly temporary. Once the real C2C SSO handoff exists, only <code style="font-family:var(--mono)">src/lib/auth.ts</code> needs to change — every page already reads the token through that one module.</p>
+    </div>
+  </aside>
+</div>
