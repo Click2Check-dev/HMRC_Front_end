@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { FileText, FolderOpen, LogOut } from "lucide-react";
+import { BookOpen, FileText, FolderOpen, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/authContext";
+import { API_BASE_URL } from "@/lib/api";
 
 function Logo() {
   const [broken, setBroken] = useState(false);
@@ -76,6 +77,15 @@ export function AppShell() {
                 {label}
               </NavLink>
             ))}
+            <a
+              href={`${API_BASE_URL}/docs/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-4 rounded-xl px-4 py-3.5 text-base font-medium text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
+            >
+              <BookOpen className="h-5 w-5" />
+              Documentation
+            </a>
           </nav>
         </aside>
 

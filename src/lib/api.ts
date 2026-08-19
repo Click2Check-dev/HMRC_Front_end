@@ -2,7 +2,7 @@ import { getToken } from '@/lib/auth'
 import type { ClientMe } from '@/types/client'
 import type { NewOrderPayload, Order } from '@/types/order'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string
 
 interface ApiFetchOptions extends RequestInit {
   token?: string
