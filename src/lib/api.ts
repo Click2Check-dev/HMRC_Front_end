@@ -41,6 +41,21 @@ export function getHealth() {
   return apiFetch<HealthResponse>('/api/v1/health/')
 }
 
+export interface LoginResponse {
+  api_key: string
+  external_client_id: string
+  name: string
+}
+
+// No token needed -- this is how you get one. Returns the same api_key
+// every other request authenticates with, not a separate session token.
+export function login(username: string, password: string) {
+  return apiFetch<LoginResponse>('/api/v1/auth/login/', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  })
+}
+
 export function listOrders() {
   return apiFetch<Order[]>('/api/v1/orders/')
 }
